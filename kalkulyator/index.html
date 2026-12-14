@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Калькулятор заказа · Кофейня «Перемена»</title>
+    <style>
+        :root {
+            font-family: system-ui, sans-serif;
+            color: #342820;
+            background: #faf6ed;
+            line-height: 1.5;
+        }
+        body {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        header {
+            padding: 1rem 0;
+            border-bottom: 2px solid #94724b;
+        }
+        header a {
+            color: #744222;
+        }
+        fieldset {
+            border: 1px solid #cfbda8;
+            border-radius: 0.75rem;
+            background: white;
+            margin: 0 0 1rem;
+        }
+        label {
+            display: block;
+            margin: 0.75rem 0 0.25rem;
+        }
+        select, input[type="number"] {
+            font: inherit;
+            padding: 0.35rem 0.5rem;
+            border: 1px solid #cfbda8;
+            border-radius: 0.4rem;
+            background: #fffdf8;
+        }
+        select:focus-visible, input:focus-visible {
+            outline: 3px solid #8e5121;
+            outline-offset: 3px;
+        }
+        button {
+            font: inherit;
+            font-weight: bold;
+            color: #fffdf8;
+            background: #744222;
+            border: none;
+            border-radius: 0.4rem;
+            padding: 0.5rem 1.25rem;
+            cursor: pointer;
+        }
+        button:focus-visible {
+            outline: 3px solid #8e5121;
+            outline-offset: 3px;
+        }
+        #result {
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #744222;
+            min-height: 1.5em;
+        }
+        #result.error {
+            color: #a3271d;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/">Кофейня «Перемена»</a>
+    </header>
+    <main>
+        <h1>Калькулятор заказа</h1>
+        <form id="order">
+            <label for="drink">Напиток</label>
+            <select id="drink" name="drink" required>
+                <option value="cappuccino">Капучино — 180 ₽</option>
+                <option value="cocoa">Какао — 150 ₽</option>
+            </select>
+
+            <label for="quantity">Чашек</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="10" step="1" value="1" required>
+
+            <label for="oat"><input id="oat" name="oat" type="checkbox"> Овсяное молоко (+30 ₽ за чашку)</label>
+
+            <button type="submit">Рассчитать</button>
+        </form>
+        <p id="result" aria-live="polite"></p>
+    </main>
+    <script>
+        const form = document.getElementById("order");
+        const result = document.getElementById("result");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const params = new URLSearchParams(new FormData(form));
+            try {
+                const response = await fetch("/api/price?" + params.toString());
+                if (!response.ok) {
+                    throw new Error("Сервер вернул код " + response.status);
+                }
+                const data = await response.json();
+                const names = {cappuccino: "Капучино", cocoa: "Какао"};
+                const drinkName = names[data.drink] || data.drink;
+                const milk = params.get("oat") ? " на овсяном молоке" : "";
+                result.className = "";
+                result.textContent = drinkName + ", " + data.quantity + " шт." + milk
+                    + " — Итого: " + data.total + " ₽";
+            } catch (error) {
+                result.className = "error";
+                result.textContent = "Не удалось рассчитать заказ. " + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

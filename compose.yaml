@@ -1,0 +1,32 @@
+services:
+  vitrina:
+    # Витрина на Flask: меню и карточки напитков.
+    build: ./vitrina
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Витрина занимает первый порт из диапазона проекта (PORT1).
+      - "${BIND_IP:-127.0.0.1}:${PORT1:-5000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  kalkulyator:
+    # Калькулятор на FastAPI: форма и маршрут /api/price.
+    build: ./kalkulyator
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Калькулятор — второй порт (PORT2).
+      - "${BIND_IP:-127.0.0.1}:${PORT2:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
